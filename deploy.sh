@@ -20,26 +20,27 @@ git remote remove origin >/dev/null 2>&1 || true
 git remote add origin "https://github.com/$OWNER/$REPO.git"
 git branch -M main
 if ! git push -u origin main; then
-  echo "!! 푸시 실패. 앱의 Contents 쓰기 권한 또는 저장소 접근 범위를 확인하세요."
-  exit 3
+  echo "   푸시가 거절되어 원격 내용을 합친 뒤 다시 시도합니다."
+  git fetch origin main >/dev/null 2>&1 && git pull --no-rebase --no-edit origin main >/dev/null 2>&1
+  if ! git push -u origin main; then
+    echo "!! 푸시 실패. 앱의 Contents 쓰기 권한 또는 저장소 접근 범위를 확인하세요."
+    exit 3
+  fi
 fi
+gh api -X PATCH "repos/$OWNER/$REPO" -f default_branch=main >/dev/null 2>&1 || true
 
 echo "── 3) GitHub Pages 설정"
 if [[ "$REPO" == *".github.io" ]]; then
   echo "사용자 사이트 저장소라 게시가 자동으로 시작됩니다."
 else
-  gh api -X POST "repos/$OWNER/$REPO/pages" \
-    -f build_type=legacy -f "source[branch]=main" -f "source[path]=/" >/dev/null 2>&1
-  code=$?
-  if [ $code -ne 0 ]; then
-    # 이미 켜져 있는 경우(409)는 통과, 그 외는 안내
-    if gh api "repos/$OWNER/$REPO/pages" >/dev/null 2>&1; then
-      echo "Pages가 이미 켜져 있습니다."
-    else
-      echo "!! Pages 자동 활성화 실패 → GitHub 저장소 Settings > Pages 에서 Source: Deploy from a branch, main / (root) 선택 후 Save."
-    fi
-  else
+  if gh api "repos/$OWNER/$REPO/pages" >/dev/null 2>&1; then
+    echo "Pages가 이미 켜져 있습니다."
+  elif gh api -X POST "repos/$OWNER/$REPO/pages" -f build_type=legacy \
+        -f "source[branch]=main" -f "source[path]=/" >/dev/null 2>&1; then
     echo "Pages 활성화 요청 완료."
+  else
+    echo "!! Pages 자동 활성화 실패 → GitHub 저장소 Settings > Pages 에서"
+    echo "   Source: Deploy from a branch, Branch: main / (root) 로 저장해 주세요."
   fi
 fi
 
@@ -50,11 +51,15 @@ else
 fi
 echo "── 4) 게시 대기: $URL"
 for i in $(seq 1 20); do
-  gh api "repos/$OWNER/$REPO/pages" --jq '"status: " + (.status // "?")' 2>/dev/null || true
+  gh api "repos/$OWNER/$REPO/pages" --jq '"   pages status: " + (.status // "?")' 2>/dev/null || true
   code=$(curl -s -o /dev/null -w '%{http_code}' "$URL" || echo 000)
-  echo "  [$i] HTTP $code"
-  if [ "$code" = "200" ]; then echo "OK → $URL"; exit 0; fi
+  echo "   [$i] HTTP $code"
+  if [ "$code" = "200" ]; then
+    echo "OK → $URL"
+    curl -s "$URL" | head -c 200 | tr -d '\n'; echo
+    exit 0
+  fi
   sleep 15
 done
-echo "아직 200이 아닙니다. 몇 분 뒤에 다시 확인하세요: curl -sI $URL"
+echo "아직 200이 아닙니다. 몇 분 뒤 다시 확인하세요: curl -sI $URL"
 exit 4
