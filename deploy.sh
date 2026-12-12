@@ -30,14 +30,15 @@ fi
 gh api -X PATCH "repos/$OWNER/$REPO" -f default_branch=main >/dev/null 2>&1 || true
 
 echo "── 3) GitHub Pages 설정"
-if [[ "$REPO" == *".github.io" ]]; then
-  echo "사용자 사이트 저장소라 게시가 자동으로 시작됩니다."
+if gh api "repos/$OWNER/$REPO/pages" >/dev/null 2>&1; then
+  echo "Pages가 이미 켜져 있습니다."
 else
-  if gh api "repos/$OWNER/$REPO/pages" >/dev/null 2>&1; then
-    echo "Pages가 이미 켜져 있습니다."
-  elif gh api -X POST "repos/$OWNER/$REPO/pages" -f build_type=legacy \
+  if gh api -X POST "repos/$OWNER/$REPO/pages" -f build_type=legacy \
         -f "source[branch]=main" -f "source[path]=/" >/dev/null 2>&1; then
     echo "Pages 활성화 요청 완료."
+  elif [[ "$REPO" == *".github.io" ]]; then
+    echo "Pages API를 쓸 수 없습니다. 사용자 사이트는 기본 브랜치에서 자동 게시되므로 그대로 기다립니다."
+    echo "(게시되지 않으면 저장소 Settings > Pages 에서 Source: Deploy from a branch, main / (root) 저장)"
   else
     echo "!! Pages 자동 활성화 실패 → GitHub 저장소 Settings > Pages 에서"
     echo "   Source: Deploy from a branch, Branch: main / (root) 로 저장해 주세요."
