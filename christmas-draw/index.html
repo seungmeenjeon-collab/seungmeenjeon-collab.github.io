@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
-<title>2026 성탄 전야행사 · 럭키드로우 (v2-9 · 20종)</title>
+<title>2026 성탄 전야행사 · 럭키드로우 (v2-10 · 20종)</title>
 <style>
   :root{
     --red-900:#3d0710;
@@ -703,6 +703,34 @@
   @media (max-width:900px){
     .drawBox .keysHint{display:none}
   }
+
+  /* ── v2-10: 원클릭 연속 추첨(다음 배정 경품 표시) ────────── */
+  .btn.primary{
+    flex-direction:column;gap:2px;min-width:0;
+    padding:4px clamp(10px,1.4vw,22px);line-height:1.1;
+  }
+  .btn.primary .mainLine{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .btn.primary .nextLine{
+    display:block;max-width:100%;min-width:0;
+    font-size:.56em;font-weight:800;letter-spacing:.01em;
+    color:rgba(42,18,6,.88);
+    background:rgba(42,18,6,.1);border-radius:999px;
+    padding:1px clamp(7px,.7vw,12px) 2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .tag.next{
+    border-color:rgba(255,236,190,.85);background:rgba(231,200,120,.22);color:#fff8e4;
+    display:inline-block;max-width:min(100%,560px);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .row.queued{border-color:rgba(231,200,120,.55);border-style:dashed;background:rgba(231,200,120,.075)}
+  .row .qflag{
+    flex:0 0 auto;font-size:clamp(8.5px,1.15vh,11px);font-weight:800;letter-spacing:.02em;
+    color:#2a1206;background:linear-gradient(180deg,#f6dda2,#d9ad5c);
+    border-radius:999px;padding:1px 6px;white-space:nowrap;
+  }
+  .partTab.hasNext{border-color:rgba(231,200,120,.78);box-shadow:0 0 0 1px rgba(231,200,120,.28)}
+  .partTab.hasNext i{color:var(--gold-100)}
 </style>
 </head>
 <body>
@@ -848,13 +876,14 @@
         <div class="pnoBadge" id="prizeNo" title="상품 번호 — 실물에 붙일 라벨 번호와 같습니다"><span id="prizeNoTx">1</span><small>상품 번호</small></div>
         <div class="rankBadge r3" id="rankBadge">3등</div>
         <div class="prizeMeta">
-          <div class="prizeKicker">현재 경품 <b id="prizeIndex">1부 · 1 / 10</b></div>
+          <div class="prizeKicker"><span id="prizeKickerLabel">현재 경품</span> <b id="prizeIndex">1부 · 1 / 10</b></div>
           <div class="prizeName" id="prizeName">와이즐리 3겹 천연펄프 화장지 30m*30롤 #1</div>
           <div class="prizeTags">
             <span class="tag" id="prizeGroup">(장)</span>
             <span class="tag range" id="prizeRange">71~150번</span>
             <span class="tag note" id="prizeNote" hidden></span>
             <span class="tag note" id="prizeState">대기</span>
+            <span class="tag next" id="prizeNext" hidden></span>
           </div>
         </div>
       </div>
@@ -873,15 +902,15 @@
           </div>
           <div class="status" id="status">추첨 버튼 또는 Space 키를 누르세요</div>
           <div class="keysHint" id="keysHint">
-            <kbd>Space</kbd> 추첨 / 다음 · <kbd>R</kbd> 재추첨 · <kbd>N</kbd> 다음 경품 · <kbd>F</kbd> 전체화면 · <kbd>M</kbd> 효과음 · <kbd>B</kbd> BGM · <kbd>V</kbd> 볼륨
+            <kbd>Space</kbd> 추첨 · <kbd>R</kbd> 재추첨 · <kbd>N</kbd> 다음 경품 · <kbd>F</kbd> 전체화면 · <kbd>M</kbd> 효과음 · <kbd>B</kbd> BGM · <kbd>V</kbd> 볼륨
           </div>
         </div>
       </div>
 
       <div class="controls">
-        <button class="btn primary" id="drawBtn" type="button">추첨하기 <kbd>SPACE</kbd></button>
-        <button class="btn sub warn" id="redrawBtn" type="button" disabled>재추첨</button>
-        <button class="btn sub" id="nextBtn" type="button">다음 경품</button>
+        <button class="btn primary" id="drawBtn" type="button"><span class="mainLine">추첨하기 <kbd>SPACE</kbd></span></button>
+        <button class="btn sub warn" id="redrawBtn" type="button" disabled title="무대에 표시된 경품을 다시 추첨 (R)">재추첨</button>
+        <button class="btn sub" id="nextBtn" type="button" title="다음 미추첨 경품 미리 보기 (N)">다음 경품</button>
       </div>
     </section>
 
@@ -1139,6 +1168,11 @@
   /* ══ DOM ══════════════════════════════════════════════ */
   const $  = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+  function escHtml(s){
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+      return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : c === '"' ? '&quot;' : '&#39;';
+    });
+  }
 
   const el = {
     snow: $('#snow'), confetti: $('#confetti'),
@@ -1148,6 +1182,7 @@
     prizeGroup: $('#prizeGroup'), prizeRange: $('#prizeRange'),
     prizeNote: $('#prizeNote'), prizeState: $('#prizeState'),
     drawBox: $('#drawBox'), value: $('#value'), status: $('#status'),
+    prizeKickerLabel: $('#prizeKickerLabel'), prizeNext: $('#prizeNext'),
     heroRow: $('#heroRow'), heroWin: $('#heroWin'), winLabel: $('#winLabel'),
     heroPrize: $('#heroPrize'), prizeLabel: $('#prizeLabel'), heroPrizeNo: $('#heroPrizeNo'), heroPrizeNoTx: $('#heroPrizeNoTx'),
     keysHint: $('#keysHint'),
@@ -1410,8 +1445,41 @@
     for(let i = 0; i < list.length; i++){ if(!list[i].p.winner) return list[i].i; }
     return list.length ? list[0].i : 0;
   }
+  // v2-10: 미추첨 경품이 하나도 없으면 -1
+  function firstUndoneInPart(part){
+    const list = partPrizes(part);
+    for(let i = 0; i < list.length; i++){ if(!list[i].p.winner) return list[i].i; }
+    return -1;
+  }
+  // v2-10: 같은 부에서 fromIdx 다음(뒤→앞 순환)의 미추첨 경품 인덱스. 없으면 -1
+  function nextOpenAfter(fromIdx, part){
+    const list = partPrizes(part);
+    if(!list.length) return -1;
+    let pos = -1;
+    for(let k = 0; k < list.length; k++){ if(list[k].i === fromIdx){ pos = k; break; } }
+    for(let k = 1; k <= list.length; k++){
+      const item = list[(pos + k + list.length) % list.length];
+      if(item && !item.p.winner) return item.i;
+    }
+    return -1;
+  }
+  /* v2-10: 메인 버튼('추첨하기')을 누르면 지금 뽑힐 경품 인덱스.
+     - 현재 화면(state.current)이 미추첨 경품이면 → 그 경품
+     - 확정된 당첨 결과가 화면에 남아 있으면 → 이 부의 다음 미추첨 경품(순환),
+       이 부가 모두 끝났으면 → 다른 부의 첫 미추첨 경품
+     - 두 부 모두 끝났으면 → -1 (완료 상태) */
+  function queuedPrizeIndex(){
+    const p = currentPrize();
+    if(!p) return -1;
+    if(!p.winner) return state.current;
+    const idx = nextOpenAfter(state.current, state.part);
+    if(idx >= 0) return idx;
+    const other = state.part === 1 ? 2 : 1;
+    return firstUndoneInPart(other);
+  }
   function setPart(part){
     if(rolling) return;
+    clearRevealTimer();
     const next = Number(part) === 2 ? 2 : 1;
     const p = currentPrize();
     state.part = next;
@@ -1469,11 +1537,14 @@
   function renderSubtitle(){
     const n = participants().length;
     el.subtitle.textContent = CHURCH + ' · 참석 ' + n + '명 · 경품 ' + state.prizes.length + '종 (1부 ' + partCount(1) +
-      ' · 2부 ' + partCount(2) + ') · 전체 ' + doneCount() + '/' + state.prizes.length + ' 완료 · v2-9';
+      ' · 2부 ' + partCount(2) + ') · 전체 ' + doneCount() + '/' + state.prizes.length + ' 완료 · v2-10';
   }
 
   function renderDeptBadge(){
-    const p = currentPrize();
+    const cur = currentPrize();
+    const qIdx = queuedPrizeIndex();
+    const nextMode = !!(cur && cur.winner && qIdx >= 0 && qIdx !== state.current);
+    const p = nextMode ? state.prizes[qIdx] : cur;
     const info = p ? targetInfo(p) : null;
     if(!info){
       el.deptBadgeText.textContent = '경품 없음';
@@ -1481,9 +1552,9 @@
       el.deptBadge.title = '';
       return;
     }
-    el.deptBadgeText.textContent = info.text;
+    el.deptBadgeText.textContent = (nextMode ? '다음 · ' : '') + info.text;
     el.deptBadge.classList.toggle('none', info.empty || info.left === 0);
-    el.deptBadge.title = '현재 경품 대상 · ' + info.name + ' · ' + info.rangeText + ' · 남은 후보 ' + info.left + '명';
+    el.deptBadge.title = (nextMode ? '다음 추첨 경품 대상' : '현재 경품 대상') + ' · ' + info.name + ' · ' + info.rangeText + ' · 남은 후보 ' + info.left + '명';
   }
 
   function renderPrizeCard(){
@@ -1493,6 +1564,8 @@
       el.rankBadge.textContent = '-';
       el.prizeIndex.textContent = '–';
       if(el.prizeNoTx) el.prizeNoTx.textContent = '–';
+      if(el.prizeKickerLabel) el.prizeKickerLabel.textContent = '현재 경품';
+      if(el.prizeNext) el.prizeNext.hidden = true;
       return;
     }
     const info = targetInfo(p);
@@ -1502,6 +1575,7 @@
     el.rankBadge.textContent = rankText(p.rank);
     el.rankBadge.className = 'rankBadge r' + p.rank;
     if(el.prizeNoTx) el.prizeNoTx.textContent = pnoOf(p) || '–';
+    if(el.prizeKickerLabel) el.prizeKickerLabel.textContent = p.winner ? '추첨 완료 경품' : '현재 경품';
     el.prizeIndex.textContent = partName(partOf(p)) + ' · ' + pos + ' / ' + inPart.length;
     el.prizeName.textContent = p.name + (p.note ? ' ' + p.note : '');
     el.prizeGroup.textContent = info.name;
@@ -1511,6 +1585,22 @@
 
     el.prizeState.textContent = p.winner ? '추첨 완료' : '대기';
     el.prizeState.style.borderColor = p.winner ? 'rgba(231,200,120,.75)' : '';
+
+    // v2-10: 무대에 확정 결과를 남겨 둔 동안, 다음에 뽑을 '다음 대기' 경품을 카드에 함께 표시
+    const qIdx = queuedPrizeIndex();
+    const qp = (p.winner && qIdx >= 0 && qIdx !== state.current) ? state.prizes[qIdx] : null;
+    if(el.prizeNext){
+      if(qp){
+        const partPre = partOf(qp) !== partOf(p) ? partName(partOf(qp)) + ' ' : '';
+        el.prizeNext.textContent = '다음 대기: ' + partPre + pnoText(qp) + ' · ' + qp.name + (qp.note ? ' ' + qp.note : '');
+        el.prizeNext.hidden = false;
+        el.prizeNext.title = '메인 [추첨하기] 버튼을 누르면 뽑힐 다음 경품';
+      } else {
+        el.prizeNext.hidden = true;
+        el.prizeNext.textContent = '';
+        el.prizeNext.removeAttribute('title');
+      }
+    }
 
     // 무대 중앙 값 (v2-9: 당첨 번호 확정 뒤 상품 번호를 나란히 크게)
     if(p.winner){
@@ -1554,14 +1644,16 @@
     el.list.textContent = '';
     const part = state.part;
     const rowsInPart = partPrizes(part);
+    const qIdx = queuedPrizeIndex();             // v2-10: 메인 버튼이 다음에 뽑을 경품
     rowsInPart.forEach(function(item){
       const p = item.p, i = item.i;
+      const isQueued = (qIdx >= 0 && i === qIdx && i !== state.current && !p.winner);
       const row = document.createElement('button');
       row.type = 'button';
-      row.className = 'row' + (i === state.current ? ' active' : '') + (p.winner ? ' done' : '');
+      row.className = 'row' + (i === state.current ? ' active' : '') + (p.winner ? ' done' : '') + (isQueued ? ' queued' : '');
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', i === state.current ? 'true' : 'false');
-      row.title = pnoText(p) + ' · ' + rankText(p.rank) + ' · ' + deptNameOf(p.group) + ' · ' + p.name + (p.note ? ' ' + p.note : '');
+      row.title = pnoText(p) + ' · ' + rankText(p.rank) + ' · ' + deptNameOf(p.group) + ' · ' + p.name + (p.note ? ' ' + p.note : '') + (isQueued ? ' · 다음 추첨 대기' : '');
 
       const no = document.createElement('span');
       no.className = 'pno';
@@ -1585,6 +1677,12 @@
         win.textContent = p.winner.label;
         row.appendChild(win);
       } else {
+        if(isQueued){
+          const qf = document.createElement('span');
+          qf.className = 'qflag';
+          qf.textContent = '다음';
+          row.appendChild(qf);
+        }
         const grp = document.createElement('span');
         grp.className = 'grp';
         grp.textContent = deptNameOf(p.group);
@@ -1610,37 +1708,68 @@
   }
 
   function syncPartTabs(){
+    const qIdx = queuedPrizeIndex();
+    const qPart = qIdx >= 0 ? partOf(state.prizes[qIdx]) : 0;
     [[1, el.partTab1], [2, el.partTab2]].forEach(function(pair){
       const btn = pair[1];
       if(!btn) return;
       btn.setAttribute('aria-selected', state.part === pair[0] ? 'true' : 'false');
+      const nextHere = !!qPart && qPart === pair[0] && state.part !== pair[0];
+      btn.classList.toggle('hasNext', nextHere);
+      btn.title = nextHere ? '다음 차례에 추첨할 부 — 메인 버튼 한 번으로 전환됩니다' : '';
     });
   }
 
   function renderControls(){
     const p = currentPrize();
-    const left = p ? candidatesFor(p).length : 0;
-    const inPart = partPrizes(state.part).length;
-    const allDone = inPart > 0 && partDone(state.part) === inPart;
+    const qIdx = queuedPrizeIndex();
+    const target = qIdx >= 0 ? state.prizes[qIdx] : null;
+    const pending = !!(p && p.winner && revealPendingId === p.id);
+    const allDone = !target;                      // 두 부 모두 미추첨 경품이 없음
 
     if(rolling){
       el.drawBtn.disabled = true;
       el.drawBtn.innerHTML = '추첨 중…';
+      el.drawBtn.removeAttribute('aria-label');
       el.redrawBtn.disabled = true;
       el.nextBtn.disabled = true;
       return;
     }
 
-    if(p && p.winner){
-      el.drawBtn.innerHTML = allDone ? '이 부 추첨 완료' : '다음 경품 <kbd>SPACE</kbd>';
-      el.drawBtn.disabled = allDone;
-      el.redrawBtn.disabled = false;
-    } else {
-      el.drawBtn.innerHTML = '추첨하기 <kbd>SPACE</kbd>';
-      el.drawBtn.disabled = !p || left === 0;
+    // v2-10: 당첨 번호 확정 직후 0.7초(상품 번호 패널 등장 전)에는 메인 버튼을 잠시 잠근다
+    if(pending){
+      el.drawBtn.disabled = true;
+      el.drawBtn.innerHTML = '당첨 확정…';
+      el.drawBtn.removeAttribute('aria-label');
       el.redrawBtn.disabled = true;
+      el.nextBtn.disabled = true;
+      return;
     }
-    el.nextBtn.disabled = allDone;
+
+    if(allDone){
+      el.drawBtn.disabled = true;
+      el.drawBtn.innerHTML = '전체 추첨 완료';
+      el.drawBtn.removeAttribute('aria-label');
+      el.redrawBtn.disabled = !(p && p.winner);
+      el.nextBtn.disabled = true;
+      return;
+    }
+
+    // v2-10: 메인 버튼은 언제나 '추첨하기' — 방금 경품 결과가 무대에 남아 있으면
+    //        자동 배정된 다음 경품을 버튼 안에 함께 보여 주고, 누르면 곧바로 그 경품을 뽑는다.
+    const targetPart = partOf(target);
+    const waiting = !!(p && p.winner);
+    const crossPart = waiting && targetPart !== partOf(p);
+    const mainLabel = crossPart ? (partName(targetPart) + ' 추첨하기') : '추첨하기';
+    const sub = waiting
+      ? '다음: ' + (crossPart ? partName(targetPart) + ' ' : '') + pnoText(target) + ' · ' + target.name + (target.note ? ' ' + target.note : '')
+      : '';
+    el.drawBtn.innerHTML = '<span class="mainLine">' + escHtml(mainLabel) + ' <kbd>SPACE</kbd></span>' +
+      (sub ? ' <span class="nextLine" id="drawNext" title="' + escHtml(sub) + '">' + escHtml(sub) + '</span>' : '');
+    el.drawBtn.disabled = candidatesFor(target).length === 0;
+    el.drawBtn.setAttribute('aria-label', mainLabel + (sub ? ' — ' + sub : '') + ' (Space)');
+    el.redrawBtn.disabled = !(p && p.winner);
+    el.nextBtn.disabled = false;
   }
 
   /* ══ 글자 크기 자동 맞춤 ══════════════════════════════ */
@@ -1728,6 +1857,7 @@
 
   function clearRevealTimer(){
     if(revealTimer){ clearTimeout(revealTimer); revealTimer = null; }
+    revealPendingId = null;
   }
 
   // 당첨 번호 확정 뒤 짧은 박자 후: 같은 무대에 상품 번호를 큰 글씨로 함께 표시
@@ -2764,6 +2894,7 @@
   let rolling = false;
   let rollToken = 0;
   let revealTimer = null;
+  let revealPendingId = null;       // v2-10: 당첨 번호 확정 ~ 상품 번호 패널 등장(0.7s) 사이의 경품 id
   const PRIZE_REVEAL_DELAY = 700;   // v2-9: 당첨 번호 팝(.55s) 뒤 상품 번호가 함께 나타나기까지의 박자(ms)
 
   function randInt(n){
@@ -2778,10 +2909,12 @@
     return Math.floor(Math.random() * n);
   }
 
-  function draw(){
+  function draw(targetIdx){
     if(rolling) return;
-    const p = currentPrize();
-    if(!p) return;
+    if(revealPendingId) return;       // v2-10: 당첨 확정 직후 상품 번호 등장(0.7초) 전에는 다음 추첨을 시작하지 않는다
+    const idx = (typeof targetIdx === 'number') ? targetIdx : queuedPrizeIndex();
+    if(idx < 0 || !state.prizes[idx]) return;
+    const p = state.prizes[idx];
     if(p.winner){
       toast('이미 추첨이 끝난 경품입니다. [재추첨]으로 다시 뽑을 수 있어요.');
       return;
@@ -2794,6 +2927,11 @@
       return;
     }
 
+    // v2-10: 자동 배정된 다음 경품으로 무대·상단 카드·목록을 옮기고(다른 부면 부 전환) 곧바로 롤링한다
+    if(partOf(p) !== state.part) state.part = partOf(p);
+    state.current = idx;
+    save();
+
     const winner = pool[randInt(pool.length)];
     rolling = true;
     rollToken++;
@@ -2803,6 +2941,9 @@
     el.drawBox.classList.remove('won', 'prizeOn');
     el.heroWin.classList.remove('pair-in');
     el.heroPrize.setAttribute('aria-hidden', 'true');
+    renderBoard();
+    renderPrizeCard();
+    renderDeptBadge();
     renderControls();
     el.status.className = 'status rolling';
     el.status.textContent = '추첨 중… ' + pnoText(p) + ' 상품 · ' + info.name;
@@ -2854,6 +2995,7 @@
       at: new Date().toISOString()
     };
     clearRevealTimer();
+    revealPendingId = p.id;           // v2-10: 상품 번호 패널이 뜰 때까지 메인 버튼은 '당첨 확정…'
     el.drawBox.classList.remove('prizeOn');
     el.heroWin.classList.remove('pair-in');
     el.heroPrize.setAttribute('aria-hidden', 'true');
@@ -2870,12 +3012,16 @@
     renderControls();
     renderDeptBadge();
     // v2-9: 당첨 번호가 확정된 뒤 짧은 박자 후, 당첨 번호를 그대로 둔 채 상품 번호를 함께 크게 표시
+    // v2-10: 이 결과는 화면에 그대로 남아 있고, 다음 미추첨 경품은 queuedPrizeIndex()가 자동 배정한다.
+    //        (상단 카드 '다음 대기', 목록 '다음' 배지, 메인 버튼 '추첨하기 — 다음: N번')
     const pid = p.id;
     revealTimer = setTimeout(function(){
       revealTimer = null;
+      revealPendingId = null;
       const cur = currentPrize();
-      if(rolling || !cur || cur.id !== pid || !cur.winner) return;
+      if(rolling || !cur || cur.id !== pid || !cur.winner){ renderControls(); return; }
       showHeroPrize(cur);
+      renderControls();   // v2-10: 상품 번호 등장과 동시에 메인 버튼을 '추첨하기'(자동 배정 경품)로 활성화
     }, PRIZE_REVEAL_DELAY);
   }
 
@@ -2886,6 +3032,8 @@
       toast('재추첨할 당첨 기록이 없습니다.');
       return;
     }
+    // v2-10: '재추첨'은 메인 버튼이 가리키는 다음 경품이 아니라, 무대에 표시된 바로 그 당첨 경품을 다시 뽑는다
+    const idx = state.current;
     const label = p.winner.label;
     p.winner = null;
     rollToken++;
@@ -2897,12 +3045,13 @@
     save();
     renderAll();
     toast(label + ' 당첨을 취소하고 다시 추첨합니다.');
-    setTimeout(function(){ if(!rolling) draw(); }, 340);
+    setTimeout(function(){ if(!rolling && state.current === idx) draw(idx); }, 340);
   }
 
   function selectPrize(i){
     if(rolling) return;
     if(i < 0 || i >= state.prizes.length) return;
+    clearRevealTimer();
     const target = state.prizes[i];
     if(target && partOf(target) !== state.part) state.part = partOf(target);
     state.current = i;
@@ -2913,24 +3062,32 @@
 
   function nextPrize(){
     if(rolling) return;
-    const list = partPrizes(state.part);
-    if(!list.length) return;
-    let cur = 0;
-    for(let k = 0; k < list.length; k++){ if(list[k].i === state.current){ cur = k; break; } }
-    for(let k = 1; k <= list.length; k++){
-      const item = list[(cur + k) % list.length];
-      if(!item.p.winner){ selectPrize(item.i); return; }
+    if(revealPendingId) return;
+    // v2-10: 보조 버튼(N) — 이 부의 다음 미추첨 경품(순환)을 미리 펼쳐 본다.
+    //        이 부가 모두 끝났으면 다른 부의 첫 미추첨 경품으로 넘어간다(수동 건너뛰기).
+    let idx = nextOpenAfter(state.current, state.part);
+    if(idx < 0){
+      const other = state.part === 1 ? 2 : 1;
+      idx = firstUndoneInPart(other);
     }
-    toast(partName(state.part) + ' 경품은 모두 추첨했습니다. 다른 부를 선택하거나 [전체 초기화]로 다시 시작하세요.');
+    if(idx < 0){
+      toast('모든 경품을 추첨했습니다. [전체 초기화]로 다시 시작하세요.');
+      return;
+    }
+    selectPrize(idx);
   }
 
   function primaryAction(){
     if(rolling) return;
+    if(revealPendingId) return;
     if(document.querySelector('.modal.open')) return;
-    const p = currentPrize();
-    if(!p) return;
-    if(!p.winner) draw();
-    else nextPrize();
+    // v2-10: 클릭 1번 — 미추첨 경품을 보고 있으면 그 경품, 확정 결과가 남아 있으면 자동 배정된 다음 경품을 바로 뽑는다
+    const idx = queuedPrizeIndex();
+    if(idx < 0){
+      toast('모든 경품 추첨이 완료되었습니다.');
+      return;
+    }
+    draw(idx);
   }
 
   /* ══ 같은 등수 안에서만 순서 섞기 ══════════════════════
@@ -3533,6 +3690,7 @@
       function(){
         state.prizes.forEach(function(p){ p.winner = null; });
         state.current = 0;
+        state.part = 1;
         rollToken++;
         clearRevealTimer();
         delete el.value.dataset.forPrize;
@@ -3730,13 +3888,27 @@
   window.__drawDebug = function(){
     const p = currentPrize();
     const info = p ? targetInfo(p) : null;
+    const qIdx = queuedPrizeIndex();
+    const qp = qIdx >= 0 ? state.prizes[qIdx] : null;
+    const qInfo = qp ? targetInfo(qp) : null;
+    const dn = document.getElementById('drawNext');
     return {
       mode: state.mode,
       participants: participants().length,
       remaining: remaining().length,
       done: doneCount(),
       current: state.current,
+      part: state.part,
       rolling: rolling,
+      revealPending: !!revealPendingId,
+      queued: qIdx,
+      queuedNo: qp ? pnoOf(qp) : null,
+      queuedPart: qp ? partOf(qp) : null,
+      queuedName: qp ? qp.name : null,
+      queuedWinner: qp ? qp.winner : null,
+      queuedDept: qInfo ? {name: qInfo.name, range: qInfo.rangeText, left: qInfo.left, empty: !!qInfo.empty} : null,
+      drawBtn: { text: el.drawBtn.textContent.replace(/\s+/g, ' ').trim(), disabled: !!el.drawBtn.disabled, next: dn ? dn.textContent : '', aria: el.drawBtn.getAttribute('aria-label') || '' },
+      prizeCard: { kicker: el.prizeKickerLabel ? el.prizeKickerLabel.textContent : '', next: el.prizeNext ? el.prizeNext.textContent : '', nextHidden: el.prizeNext ? !!el.prizeNext.hidden : null, prizeNo: el.prizeNoTx ? el.prizeNoTx.textContent : '', index: el.prizeIndex.textContent, state: el.prizeState.textContent },
       currentDept: info ? {name: info.name, range: info.rangeText, left: info.left, empty: !!info.empty} : null,
       hero: {
         won: el.drawBox.classList.contains('won'),
