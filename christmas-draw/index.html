@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
-<title>2026 성탄 전야행사 · 럭키드로우 (v2-8 · 20종)</title>
+<title>2026 성탄 전야행사 · 럭키드로우 (v2-9 · 20종)</title>
 <style>
   :root{
     --red-900:#3d0710;
@@ -637,6 +637,72 @@
     text-align:center;padding:3px 0;border-radius:7px;
     border:1px solid rgba(231,200,120,.34);background:rgba(231,200,120,.12);
   }
+
+  /* ── v2-9: 당첨 번호 + 상품 번호 동시 강조 ───────────────── */
+  .heroRow{
+    display:flex;align-items:center;justify-content:center;
+    gap:clamp(14px,2.6vw,56px);
+    width:100%;min-width:0;
+    padding:0 clamp(14px,2vw,44px);
+  }
+  .heroWin{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;min-width:0}
+  .heroLabel{
+    font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;
+    font-size:clamp(11px,2vh,22px);font-weight:800;letter-spacing:.16em;line-height:1.2;
+    color:rgba(255,240,200,.66);
+    padding:clamp(2px,.4vh,5px) clamp(9px,.9vw,17px);
+    border-radius:999px;border:1px solid rgba(231,200,120,.3);
+    background:rgba(231,200,120,.06);
+    white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.4);
+    margin-bottom:clamp(2px,.5vh,8px);
+    transition:color .3s,border-color .3s,background .3s,box-shadow .3s;
+  }
+  .drawBox.won .heroWin .heroLabel{
+    color:#fff7e2;border-color:rgba(255,236,190,.66);background:rgba(231,200,120,.15);
+    box-shadow:0 0 20px rgba(255,200,110,.28);
+  }
+  .heroPrize{
+    flex:0 0 auto;display:none;flex-direction:column;align-items:center;min-width:0;
+    padding:clamp(5px,1vh,14px) clamp(10px,1.5vw,26px) clamp(7px,1.3vh,17px);
+    border-radius:clamp(14px,2.4vh,24px);
+    border:1px solid rgba(255,236,190,.7);
+    background:
+      radial-gradient(120% 110% at 50% 0%, rgba(255,226,156,.28), transparent 70%),
+      linear-gradient(180deg, rgba(255,236,190,.14), rgba(122,18,36,.38));
+    box-shadow:0 16px 42px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.16), 0 0 46px rgba(255,186,84,.2);
+    opacity:0;transform-origin:50% 55%;
+  }
+  .drawBox.won.prizeOn .heroPrize{
+    display:flex;
+    animation:prizeReveal .62s cubic-bezier(.18,1.5,.36,1) both;
+  }
+  .heroPrize .prizeLabel{
+    color:#fff5dc;border-color:rgba(255,236,190,.68);background:rgba(255,236,190,.15);
+  }
+  .heroPrizeNo{
+    display:inline-flex;align-items:baseline;justify-content:center;white-space:nowrap;
+    font-family:Georgia,'Times New Roman',Batang,'Nanum Myeongjo',serif;
+    font-weight:700;line-height:1;letter-spacing:.01em;
+    font-size:clamp(48px,14vh,170px);
+    color:#fffaf0;
+    text-shadow:0 0 30px rgba(255,196,96,.6), 0 4px 10px rgba(0,0,0,.45);
+  }
+  .heroPrizeNo small{
+    font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',system-ui,sans-serif;
+    font-size:.34em;font-weight:800;letter-spacing:0;color:var(--gold-200);margin-left:.16em;
+    text-shadow:0 2px 8px rgba(0,0,0,.45);
+  }
+  @keyframes prizeReveal{
+    0%{opacity:0;transform:scale(.68) translateY(12px)}
+    58%{opacity:1;transform:scale(1.07) translateY(0)}
+    100%{opacity:1;transform:scale(1) translateY(0)}
+  }
+  .drawBox.prizeOn .heroWin.pair-in{animation:winSlide .55s cubic-bezier(.22,1,.36,1) both}
+  @keyframes winSlide{from{transform:translateX(var(--pair-shift,0px))}to{transform:translateX(0)}}
+  /* 좁은 화면(터치 기기)에서는 키보드 단축키 안내를 숨겨 무대 공간을 넓힌다 */
+  @media (max-width:900px){
+    .drawBox .keysHint{display:none}
+  }
 </style>
 </head>
 <body>
@@ -795,9 +861,18 @@
 
       <div class="drawArea">
         <div class="drawBox" id="drawBox">
-          <div class="value idle" id="value">★</div>
+          <div class="heroRow" id="heroRow">
+            <div class="heroWin" id="heroWin">
+              <div class="heroLabel" id="winLabel">당첨 번호</div>
+              <div class="value idle" id="value">★</div>
+            </div>
+            <div class="heroPrize" id="heroPrize" aria-hidden="true">
+              <div class="heroLabel prizeLabel" id="prizeLabel">상품 번호</div>
+              <div class="heroPrizeNo" id="heroPrizeNo"><span id="heroPrizeNoTx">1</span><small>번</small></div>
+            </div>
+          </div>
           <div class="status" id="status">추첨 버튼 또는 Space 키를 누르세요</div>
-          <div class="keysHint">
+          <div class="keysHint" id="keysHint">
             <kbd>Space</kbd> 추첨 / 다음 · <kbd>R</kbd> 재추첨 · <kbd>N</kbd> 다음 경품 · <kbd>F</kbd> 전체화면 · <kbd>M</kbd> 효과음 · <kbd>B</kbd> BGM · <kbd>V</kbd> 볼륨
           </div>
         </div>
@@ -1073,6 +1148,9 @@
     prizeGroup: $('#prizeGroup'), prizeRange: $('#prizeRange'),
     prizeNote: $('#prizeNote'), prizeState: $('#prizeState'),
     drawBox: $('#drawBox'), value: $('#value'), status: $('#status'),
+    heroRow: $('#heroRow'), heroWin: $('#heroWin'), winLabel: $('#winLabel'),
+    heroPrize: $('#heroPrize'), prizeLabel: $('#prizeLabel'), heroPrizeNo: $('#heroPrizeNo'), heroPrizeNoTx: $('#heroPrizeNoTx'),
+    keysHint: $('#keysHint'),
     drawBtn: $('#drawBtn'), redrawBtn: $('#redrawBtn'), nextBtn: $('#nextBtn'),
     list: $('#list'), doneCount: $('#doneCount'), totalCount: $('#totalCount'),
     muteBtn: $('#muteBtn'), muteIcon: $('#muteIcon'),
@@ -1382,8 +1460,8 @@
 
   function renderAll(){
     renderSubtitle();
+    renderBoard();     // v2-9: 목록을 먼저 그려 레이아웃 높이를 확정한 뒤 무대 글자 크기를 맞춘다
     renderPrizeCard();
-    renderBoard();
     renderControls();
     renderDeptBadge();
   }
@@ -1391,7 +1469,7 @@
   function renderSubtitle(){
     const n = participants().length;
     el.subtitle.textContent = CHURCH + ' · 참석 ' + n + '명 · 경품 ' + state.prizes.length + '종 (1부 ' + partCount(1) +
-      ' · 2부 ' + partCount(2) + ') · 전체 ' + doneCount() + '/' + state.prizes.length + ' 완료 · v2-8';
+      ' · 2부 ' + partCount(2) + ') · 전체 ' + doneCount() + '/' + state.prizes.length + ' 완료 · v2-9';
   }
 
   function renderDeptBadge(){
@@ -1434,20 +1512,30 @@
     el.prizeState.textContent = p.winner ? '추첨 완료' : '대기';
     el.prizeState.style.borderColor = p.winner ? 'rgba(231,200,120,.75)' : '';
 
-    // 무대 중앙 값
+    // 무대 중앙 값 (v2-9: 당첨 번호 확정 뒤 상품 번호를 나란히 크게)
     if(p.winner){
-      if(el.value.dataset.forPrize !== p.id){
-        applyValue(p.winner.label, 'won');
-        el.value.dataset.forPrize = p.id;
-      }
-      el.drawBox.classList.add('won');
+      el.heroPrizeNoTx.textContent = pnoOf(p) || '–';
       el.status.className = 'status won';
       el.status.textContent = winLine(p.winner.label, info.name, p);
+      el.drawBox.classList.add('won');
+      if(el.value.dataset.forPrize !== p.id){
+        // 이미 확정된 경품을 불러올 때는 두 번호를 바로 함께 표시
+        applyValue(p.winner.label, 'won');
+        el.value.dataset.forPrize = p.id;
+        showHeroPrize(p);
+      } else if(el.drawBox.classList.contains('prizeOn')){
+        fitPair(p.winner.label);   // 리사이즈 등 레이아웃이 바뀌면 다시 맞춘다
+      } else {
+        el.heroPrize.setAttribute('aria-hidden', 'true');
+      }
     } else {
       if(!rolling){
+        clearRevealTimer();
+        el.drawBox.classList.remove('won', 'prizeOn');
+        el.heroWin.classList.remove('pair-in');
+        el.heroPrize.setAttribute('aria-hidden', 'true');
         applyValue('★', 'idle');
         delete el.value.dataset.forPrize;
-        el.drawBox.classList.remove('won');
         if(info.empty){
           el.status.className = 'status empty';
           el.status.textContent = info.name + ' 번호 구간이 비어 있습니다 — 설정에서 참석 인원·구간을 확인하세요';
@@ -1556,8 +1644,13 @@
   }
 
   /* ══ 글자 크기 자동 맞춤 ══════════════════════════════ */
+  function heroPadX(){
+    const cs = getComputedStyle(el.heroRow);
+    return (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  }
+
   function fontFor(text, capH){
-    const boxW = Math.max(160, el.drawBox.clientWidth - 76);
+    const boxW = Math.max(160, el.drawBox.clientWidth - heroPadX() - 16);
     const boxH = Math.max(80, el.drawBox.clientHeight);
     el.value.style.fontSize = '100px';
     el.value.textContent = text;
@@ -1572,6 +1665,86 @@
     el.value.style.fontSize = fs.toFixed(1) + 'px';
     el.value.textContent = text;
     el.value.className = 'value' + (mode ? ' ' + mode : '');
+  }
+
+  /* ══ v2-9: 당첨 번호 옆에 상품 번호를 큰 글씨로 함께 맞춤 ═══
+     - drawBox에 .prizeOn이 붙은 뒤에만 호출한다(상품 번호 패널이 보이는 상태).
+     - 실제 글자 폭을 재서 두 번호가 겹치거나 넘치지 않게 각각의 글자 크기를 정한다. */
+  function fitPair(label){
+    const box = el.drawBox;
+    if(!box.classList.contains('prizeOn')) return null;
+    const boxW = Math.max(120, box.clientWidth);
+    const boxH = Math.max(80, box.clientHeight);
+    const rowCS = getComputedStyle(el.heroRow);
+    const padX = heroPadX();
+    const gapX = parseFloat(rowCS.columnGap || rowCS.gap) || 24;
+    const gapY = parseFloat(getComputedStyle(box).rowGap) || 10;
+    const winLabelH = el.winLabel.offsetHeight + (parseFloat(getComputedStyle(el.winLabel).marginBottom) || 0);
+    const pLabelH = el.prizeLabel.offsetHeight + (parseFloat(getComputedStyle(el.prizeLabel).marginBottom) || 0);
+    const pCS = getComputedStyle(el.heroPrize);
+    const pPadX = (parseFloat(pCS.paddingLeft) || 0) + (parseFloat(pCS.paddingRight) || 0);
+    const pPadY = (parseFloat(pCS.paddingTop) || 0) + (parseFloat(pCS.paddingBottom) || 0);
+    const statusH = el.status.offsetHeight || 20;
+    const keysCS = getComputedStyle(el.keysHint);
+    const keysVisible = keysCS.display !== 'none';
+    const keysReserve = keysVisible ? ((parseFloat(keysCS.bottom) || 10) + el.keysHint.offsetHeight + 12) : 8;
+
+    // 무대는 내용을 위아래 가운데 정렬하므로, 아래에 절대배치된 키 안내와 겹치지 않게
+    // 아래 여백을 2배로 확보한다.
+    const availW = Math.max(120, boxW - padX - 16);
+    const availH = Math.max(80, boxH - statusH - gapY - keysReserve * 2 - 6);
+
+    // 1px 글자 크기당 가로 폭 (offsetWidth는 CSS transform 영향을 받지 않는다)
+    const prevFs = el.value.style.fontSize;
+    el.value.style.fontSize = '100px';
+    el.value.textContent = label;
+    const wWin = (el.value.offsetWidth || 100) / 100;
+    el.value.style.fontSize = prevFs;
+    const prevNFs = el.heroPrizeNo.style.fontSize;
+    el.heroPrizeNo.style.fontSize = '100px';
+    const wNum = (el.heroPrizeNo.offsetWidth || 100) / 100;
+    el.heroPrizeNo.style.fontSize = prevNFs;
+    const pBoxExtra = pPadX + 2;   // 좌우 패딩 + 테두리
+
+    const winMaxH = Math.max(22, availH - winLabelH);
+    const pMaxH = Math.max(22, availH - pLabelH - pPadY - 2);
+
+    // 두 번호가 같은 글자 크기로 나란히 놓이도록: 가로 한도 · 세로 한도 중 작은 값
+    const fitW = (availW - gapX - pBoxExtra) / Math.max(wWin + wNum, 0.01);
+    const fitH = Math.min(winMaxH, pMaxH);
+    let fs = Math.max(22, Math.min(fitW, fitH) * 0.98);
+
+    // 상품 번호 패널은 라벨 폭보다 좁아질 수 없으므로, 그만큼 당첨 번호 폭을 다시 계산
+    const prizeW = Math.max(el.prizeLabel.offsetWidth, wNum * fs) + pBoxExtra;
+    const winRoom = availW - gapX - prizeW;
+    if(wWin * fs > winRoom){
+      fs = Math.max(22, Math.min(winRoom / Math.max(wWin, 0.01), fitH));
+    }
+
+    el.value.style.fontSize = fs.toFixed(1) + 'px';
+    el.heroPrizeNo.style.fontSize = fs.toFixed(1) + 'px';
+    return {fs: Math.round(fs * 10) / 10};
+  }
+
+  function clearRevealTimer(){
+    if(revealTimer){ clearTimeout(revealTimer); revealTimer = null; }
+  }
+
+  // 당첨 번호 확정 뒤 짧은 박자 후: 같은 무대에 상품 번호를 큰 글씨로 함께 표시
+  function showHeroPrize(p){
+    clearRevealTimer();
+    el.heroPrizeNoTx.textContent = pnoOf(p) || '–';
+    el.heroPrize.setAttribute('aria-hidden', 'false');
+    el.drawBox.classList.add('prizeOn');
+    fitPair(p.winner ? p.winner.label : '');
+    // 당첨 번호가 가운데 있던 자리에서 두 번호가 나란히 놓이는 자리로 부드럽게 이동
+    const boxR = el.drawBox.getBoundingClientRect();
+    const winR = el.heroWin.getBoundingClientRect();
+    const shift = (boxR.left + boxR.width / 2) - (winR.left + winR.width / 2);
+    el.heroWin.style.setProperty('--pair-shift', shift.toFixed(1) + 'px');
+    el.heroWin.classList.remove('pair-in');
+    void el.heroWin.offsetWidth;
+    if(Math.abs(shift) > 2) el.heroWin.classList.add('pair-in');
   }
 
   /* ══ 사운드 (Web Audio 자체 합성) ═════════════════════ */
@@ -2590,6 +2763,8 @@
   /* ══ 추첨 로직 ════════════════════════════════════════ */
   let rolling = false;
   let rollToken = 0;
+  let revealTimer = null;
+  const PRIZE_REVEAL_DELAY = 700;   // v2-9: 당첨 번호 팝(.55s) 뒤 상품 번호가 함께 나타나기까지의 박자(ms)
 
   function randInt(n){
     if(n <= 0) return 0;
@@ -2624,7 +2799,10 @@
     rollToken++;
     const token = rollToken;
 
-    el.drawBox.classList.remove('won');
+    clearRevealTimer();
+    el.drawBox.classList.remove('won', 'prizeOn');
+    el.heroWin.classList.remove('pair-in');
+    el.heroPrize.setAttribute('aria-hidden', 'true');
     renderControls();
     el.status.className = 'status rolling';
     el.status.textContent = '추첨 중… ' + pnoText(p) + ' 상품 · ' + info.name;
@@ -2675,6 +2853,10 @@
       order: doneCount() + 1,
       at: new Date().toISOString()
     };
+    clearRevealTimer();
+    el.drawBox.classList.remove('prizeOn');
+    el.heroWin.classList.remove('pair-in');
+    el.heroPrize.setAttribute('aria-hidden', 'true');
     applyValue(winner.label, 'won');
     el.value.dataset.forPrize = p.id;
     el.drawBox.classList.add('won');
@@ -2687,6 +2869,14 @@
     renderBoard();
     renderControls();
     renderDeptBadge();
+    // v2-9: 당첨 번호가 확정된 뒤 짧은 박자 후, 당첨 번호를 그대로 둔 채 상품 번호를 함께 크게 표시
+    const pid = p.id;
+    revealTimer = setTimeout(function(){
+      revealTimer = null;
+      const cur = currentPrize();
+      if(rolling || !cur || cur.id !== pid || !cur.winner) return;
+      showHeroPrize(cur);
+    }, PRIZE_REVEAL_DELAY);
   }
 
   function redraw(){
@@ -2699,8 +2889,11 @@
     const label = p.winner.label;
     p.winner = null;
     rollToken++;
+    clearRevealTimer();
     delete el.value.dataset.forPrize;
-    el.drawBox.classList.remove('won');
+    el.drawBox.classList.remove('won', 'prizeOn');
+    el.heroWin.classList.remove('pair-in');
+    el.heroPrize.setAttribute('aria-hidden', 'true');
     save();
     renderAll();
     toast(label + ' 당첨을 취소하고 다시 추첨합니다.');
@@ -3341,8 +3534,11 @@
         state.prizes.forEach(function(p){ p.winner = null; });
         state.current = 0;
         rollToken++;
+        clearRevealTimer();
         delete el.value.dataset.forPrize;
-        el.drawBox.classList.remove('won');
+        el.drawBox.classList.remove('won', 'prizeOn');
+        el.heroWin.classList.remove('pair-in');
+        el.heroPrize.setAttribute('aria-hidden', 'true');
         pieces = [];
         confCtx.clearRect(0, 0, W, H);
         save();
@@ -3542,6 +3738,16 @@
       current: state.current,
       rolling: rolling,
       currentDept: info ? {name: info.name, range: info.rangeText, left: info.left, empty: !!info.empty} : null,
+      hero: {
+        won: el.drawBox.classList.contains('won'),
+        prizeOn: el.drawBox.classList.contains('prizeOn'),
+        winText: el.value.textContent,
+        winFs: Math.round((parseFloat(getComputedStyle(el.value).fontSize) || 0) * 10) / 10,
+        prizeNo: el.heroPrizeNoTx.textContent,
+        prizeText: el.heroPrizeNo.textContent,
+        prizeFs: Math.round((parseFloat(getComputedStyle(el.heroPrizeNo).fontSize) || 0) * 10) / 10,
+        prizeVisible: getComputedStyle(el.heroPrize).display !== 'none'
+      },
       depts: state.depts.map(function(d){
         return {id: d.id, name: d.name, start: d.start, end: d.end, count: cntOf(d)};
       }),
