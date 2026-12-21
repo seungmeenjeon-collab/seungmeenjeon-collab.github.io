@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="color-scheme" content="dark" />
-<title>2026 성탄 전야행사 · 럭키드로우 (v2-10 · 20종)</title>
+<title>2026 성탄 전야행사 · 럭키드로우 (v2-11 · 20종)</title>
 <style>
   :root{
     --red-900:#3d0710;
@@ -1094,7 +1094,7 @@
   /* ══ 기본 데이터 ══════════════════════════════════════ */
   const CHURCH = '대전 대화교회';
   const STORAGE_KEY = 'dhc_christmas_draw_v2';
-  const PRIZE_SET_VERSION = 20;   // 경품 구성이 바뀌면 올린다(이전 저장값의 경품 목록을 새 구성으로 교체)
+  const PRIZE_SET_VERSION = 21;   // v2-11(2026-12-21): 8·10·19번 상품 교체로 21. 이전 저장값은 새 목록으로 교체/승계한다
 
   /* ══ 외부 BGM 음원 (MP3 → base64 data URI) ═══════════════════
      추후 받은 MP3 파일을 base64로 인코딩해 아래 따옴표 안에 바로 끼워 넣으면
@@ -1149,9 +1149,9 @@
     {no:5,  part:1, rank:3, group:'청년부',   name:'[한정판] 고체탈취제 크리스마스 선물세트 (신규향 2종)', note:''},
     {no:6,  part:1, rank:3, group:'중고등부', name:'로지텍 무선마우스 M170', note:''},
     {no:7,  part:1, rank:3, group:'초등부',   name:'아미고 할리갈리 순발력 게임', note:''},
-    {no:8,  part:1, rank:3, group:'유치부',   name:'신광 에디슨 원목 블럭 쌓기 54블럭 + 주사위', note:''},
+    {no:8,  part:1, rank:3, group:'유치부',   name:'토도리브로 원목 게임 블록 (51피스+주사위)', note:''},
     {no:9,  part:1, rank:2, group:'장년부',   name:'인사이디 무선 전동 미니 마사지건 IMG-300', note:''},
-    {no:10, part:1, rank:2, group:'유치부',   name:'오즈토이 드럼·마라카스·탬버린 악기놀이 세트', note:''},
+    {no:10, part:1, rank:2, group:'유치부',   name:'아이존 핑크퐁 아기상어 악기세트', note:''},
     /* ── 2부 · 2~1위 (10건) ───────────────────────────── */
     {no:11, part:2, rank:2, group:'장년부',   name:'프리미엄 초임계 알티지 오메가3 1000mg (2개월분)', note:''},
     {no:12, part:2, rank:2, group:'장년부',   name:'투데이넛 너트한줌 프리미엄 견과 선물세트 30개입', note:''},
@@ -1161,7 +1161,7 @@
     {no:16, part:2, rank:1, group:'장년부',   name:'와이즈테이블 당일도정 새청무 쌀 10kg', note:''},
     {no:17, part:2, rank:1, group:'장년부',   name:'홈플래닛 무선 핸디 청소기', note:''},
     {no:18, part:2, rank:1, group:'중고등부', name:'QCY H2 PRO 블루투스 헤드셋', note:''},
-    {no:19, part:2, rank:1, group:'초등부',   name:'레고 스피드챔피언 라이트닝 맥퀸 77255', note:''},
+    {no:19, part:2, rank:1, group:'초등부',   name:'레고 스피드챔피언 포르쉐 911 GT3 RS 77239', note:''},
     {no:20, part:2, rank:1, group:'유치부',   name:'레고 듀플로 브릭 박스 10913', note:''}
   ];
 
@@ -1304,7 +1304,33 @@
 
       // 경품 구성 버전이 다르면(예: 18종 → 20종) 저장된 경품 목록은 새 기본값으로 교체한다.
       // 부서 구간·이름 명단·볼륨 등 나머지 설정은 그대로 살린다.
-      const prizeSetOk = Number(s.prizeSet) === PRIZE_SET_VERSION && s.prizes.length === DEFAULT_PRIZES.length;
+      const prevPrizeSet = Number(s.prizeSet);
+      const prizeSetOk = prevPrizeSet === PRIZE_SET_VERSION && s.prizes.length === DEFAULT_PRIZES.length;
+      // v2-11(2026-12-21): v2-10(20종) 저장값은 번호별로 새 상품명으로 바꾼다.
+      //   상품이 교체된 8·10·19번은 새 상품이므로 당첨 기록을 비우고,
+      //   나머지 번호는 이름·당첨 기록을 번호 기준으로 승계한다(당첨자 중복 방지).
+      const V211_RENAMED_NOS = [8, 10, 19];
+      const v210Migrate = !prizeSetOk && prevPrizeSet === 20 && s.prizes.length === DEFAULT_PRIZES.length;
+      const migratedPrizes = v210Migrate ? DEFAULT_PRIZES.map(function(d){
+        const old = s.prizes.filter(function(x){ return Number(x.no) === d.no; })[0];
+        if(!old) return {id: uid(), no: d.no, part: d.part, rank: d.rank, group: d.group, name: d.name, note: d.note || '', winner: null};
+        const w = old.winner && typeof old.winner.label === 'string' ? old.winner : null;
+        if(V211_RENAMED_NOS.indexOf(d.no) >= 0){
+          return {id: old.id || uid(), no: d.no, part: d.part, rank: d.rank, group: d.group, name: d.name, note: d.note || '', winner: null};
+        }
+        return {
+          id: old.id || uid(), no: d.no, part: d.part, rank: d.rank, group: d.group,
+          name: (typeof old.name === 'string' && old.name) ? old.name : d.name,
+          note: typeof old.note === 'string' ? old.note : (d.note || ''),
+          winner: w
+        };
+      }) : null;
+      let migratedCurrent = 0;
+      if(v210Migrate){
+        const oldCur = s.prizes[Math.max(0, Math.min(s.prizes.length - 1, Number(s.current) || 0))];
+        const curNo = oldCur ? Number(oldCur.no) : 0;
+        for(let i = 0; i < DEFAULT_PRIZES.length; i++){ if(DEFAULT_PRIZES[i].no === curNo){ migratedCurrent = i; break; } }
+      }
 
       return {
         mode: s.mode === 'names' ? 'names' : 'number',
@@ -1312,9 +1338,9 @@
         namesText: typeof s.namesText === 'string' ? s.namesText : '',
         depts: depts,
         prizeSet: PRIZE_SET_VERSION,
-        prizes: (prizeSetOk ? s.prizes : DEFAULT_PRIZES.map(function(p){
+        prizes: (prizeSetOk ? s.prizes : (v210Migrate ? migratedPrizes : DEFAULT_PRIZES.map(function(p){
           return {id: uid(), no: p.no, part: p.part, rank: p.rank, group: p.group, name: p.name, note: p.note || '', winner: null};
-        })).map(function(p, i){
+        }))).map(function(p, i){
           const def = DEFAULT_PRIZES[i] || {};
           const noNum = Number(p.no) > 0 ? Number(p.no) : (Number(def.no) > 0 ? Number(def.no) : i + 1);
           const partNum = Number(p.part) === 2 ? 2 : (Number(def.part) === 2 ? 2 : 1);
@@ -1331,7 +1357,7 @@
               : null
           };
         }),
-        current: prizeSetOk ? Math.min(Math.max(0, Number(s.current) || 0), s.prizes.length - 1) : 0,
+        current: prizeSetOk ? Math.min(Math.max(0, Number(s.current) || 0), s.prizes.length - 1) : migratedCurrent,
         part: Number(s.part) === 2 ? 2 : 1,
         muted: !!s.muted,
         bgm: s.bgm !== false,
@@ -1537,7 +1563,7 @@
   function renderSubtitle(){
     const n = participants().length;
     el.subtitle.textContent = CHURCH + ' · 참석 ' + n + '명 · 경품 ' + state.prizes.length + '종 (1부 ' + partCount(1) +
-      ' · 2부 ' + partCount(2) + ') · 전체 ' + doneCount() + '/' + state.prizes.length + ' 완료 · v2-10';
+      ' · 2부 ' + partCount(2) + ') · 전체 ' + doneCount() + '/' + state.prizes.length + ' 완료 · v2-11';
   }
 
   function renderDeptBadge(){
